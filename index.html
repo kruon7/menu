@@ -25,8 +25,9 @@
 
 <style>
 /* ---------------------------- СТИЛИ ----------------------------
-   Плоская тема без градиентов и теней:
-   фон #f7f7f5, текст #1a1a1a, акцент #2f6f4e, рамки #e5e5e5. */
+   Плоские цвета, без градиентов и теней:
+   фон #f7f7f5, текст #1a1a1a, акцент #2f6f4e, рамки #e5e5e5.
+   Мягкие зелёные подложки — это тот же акцент с прозрачностью. */
 
 * { box-sizing: border-box; }
 
@@ -34,20 +35,14 @@ body {
   margin: 0;
   background: #f7f7f5;
   color: #1a1a1a;
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Тонкая акцентная полоса вверху страницы */
-.topline {
-  height: 3px;
-  background: #2f6f4e;
 }
 
 main {
   max-width: 720px;
   margin: 0 auto;
-  padding: 52px 20px 32px;
+  padding: 52px 20px 34px;
 }
 
 /* ------------------------------ Шапка ------------------------------ */
@@ -57,46 +52,63 @@ main {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px 24px;
-  padding-bottom: 26px;
-  border-bottom: 1px solid #e5e5e5;
+  gap: 22px 28px;
+  margin-bottom: 30px;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(30px, 7vw, 46px);
-  font-weight: 700;
+  font-size: clamp(34px, 8vw, 52px);
+  font-weight: 640;
   letter-spacing: -0.035em;
   line-height: 1.02;
 }
 
-.subtitle {
-  margin: 8px 0 0;
-  font-size: 17px;
-  opacity: 0.6;
+/* Второе слово заголовка — акцентным цветом */
+h1 em {
+  font-style: normal;
+  color: #2f6f4e;
 }
 
-/* Сегодняшняя дата: подпись сверху, значение крупнее */
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0 0;
+  font-size: 17px;
+  opacity: 0.62;
+}
+
+.subtitle::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f6f4e;
+}
+
+/* Плашка с сегодняшней датой: мягкая зелёная подложка */
 .date {
   margin: 0;
-  padding: 10px 16px;
-  background: #fff;
+  padding: 12px 18px 13px;
+  background: rgba(47, 111, 78, 0.07);
   border: 1px solid #e5e5e5;
   border-radius: 12px;
 }
 
 .date-label {
   display: block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #2f6f4e;
 }
 
 .date-value {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -104,67 +116,68 @@ h1 {
 
 /* ----------------------------- Карточки ---------------------------- */
 
-/* Одна колонка на телефоне, две на широком экране */
+/* Одна колонка на телефоне, две — от 620px */
 .grid {
   display: grid;
-  gap: 14px;
-  margin-top: 26px;
+  gap: 16px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 620px) {
   .grid { grid-template-columns: 1fr 1fr; }
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px 18px;
+  gap: 14px;
+  padding: 18px 20px 20px;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
+  /* Единственная анимация: рамка чуть темнеет при наведении */
   transition: border-color 0.18s;
 }
 
-/* На широком экране карточки одинаковой высоты, название — у нижнего края */
-@media (min-width: 640px) {
-  .card {
-    justify-content: space-between;
-    gap: 16px;
-    min-height: 118px;
-  }
-}
+.card:hover { border-color: #c9c9c9; }
 
-.card:hover { border-color: #c4c4c4; }
-
-/* Верхняя строка карточки: категория слева, номер справа */
+/* Верхняя строка карточки: иконка и категория рядом */
 .card-top {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+}
+
+/* Иконка категории в мягком зелёном квадрате */
+.card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(47, 111, 78, 0.09);
+  color: #2f6f4e;
+}
+
+.card-icon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
 }
 
 .card-kind {
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #2f6f4e;
-}
-
-/* Номер блюда — тихий, только для ритма */
-.card-num {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.28;
 }
 
 .card-name {
   margin: 0;
   font-size: 21px;
-  font-weight: 650;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.32;
   letter-spacing: -0.012em;
   overflow-wrap: anywhere;
 }
@@ -172,14 +185,24 @@ h1 {
 /* --------------------------- Заглушка ------------------------------ */
 
 .empty {
-  margin: 26px 0 0;
-  padding: 44px 20px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 48px 20px;
   background: #fff;
-  border: 1px solid #e5e5e5;
+  border: 1px dashed #e5e5e5;
   border-radius: 12px;
   font-size: 17px;
-  opacity: 0.6;
+  opacity: 0.62;
+}
+
+.empty svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #2f6f4e;
 }
 
 /* ----------------------------- Подвал ------------------------------ */
@@ -187,20 +210,39 @@ h1 {
 footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 44px;
-  padding-top: 16px;
+  gap: 10px 16px;
+  margin-top: 48px;
+  padding-top: 20px;
   border-top: 1px solid #e5e5e5;
   font-size: 14px;
+}
+
+.footer-name {
+  font-weight: 600;
+}
+
+.footer-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   opacity: 0.55;
 }
 
-/* На узком экране дата уходит под заголовок */
+.footer-note::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f6f4e;
+}
+
+/* Телефон: дата и подвал — в столбик */
 @media (max-width: 559px) {
-  .head { flex-direction: column; align-items: flex-start; }
+  .head { flex-direction: column; align-items: stretch; }
   .date { width: 100%; }
-  footer { flex-direction: column; }
+  footer { flex-direction: column; align-items: flex-start; }
 }
 
 [hidden] { display: none !important; }
@@ -212,12 +254,10 @@ footer {
 </head>
 <body>
 
-<div class="topline"></div>
-
 <main>
   <header class="head">
     <div>
-      <h1>Что на обед</h1>
+      <h1>Что на <em>обед</em></h1>
       <p class="subtitle">Меню столовой на сегодня</p>
     </div>
 
@@ -231,11 +271,18 @@ footer {
   <!-- Сюда JS вставляет карточки блюд -->
   <div class="grid" id="menu"></div>
 
-  <p class="empty" id="empty" hidden>Меню пока не загружено</p>
+  <p class="empty" id="empty" role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 11h17"/>
+      <path d="M4.8 11a7.2 7.2 0 0 0 14.4 0"/>
+    </svg>
+    <span>Меню пока не загружено</span>
+  </p>
 
   <footer>
-    <span>Столовая колледжа</span>
-    <span>Обновляется автоматически</span>
+    <span class="footer-name">Столовая колледжа</span>
+    <span class="footer-note">Обновляется автоматически</span>
   </footer>
 </main>
 
@@ -257,6 +304,20 @@ const ALIASES = {
   'чай': 'напиток', 'компот': 'напиток', 'сок': 'напиток', 'морс': 'напиток'
 };
 
+/* Контурные иконки категорий — нарисованы вручную, без библиотек */
+const ICONS = {
+  'первое':  '<path d="M3.5 10.5h17"/>' +
+             '<path d="M5 10.5a7 7 0 0 0 14 0"/>' +
+             '<path d="M9.4 7.4c0-1.5 1-2 1-3.5"/>' +
+             '<path d="M13.2 7.4c0-1.5 1-2 1-3.5"/>',
+  'второе':  '<circle cx="12" cy="12" r="8"/>' +
+             '<path d="M12 16.6a4.6 4.6 0 0 0 4.6-4.6"/>',
+  'салат':   '<path d="M5.4 18.6C4.8 12 9.7 5.4 18.6 5.4c0 8.9-6.6 13.8-13.2 13.2Z"/>' +
+             '<path d="M8.7 15.3c2.5-2.5 5.4-4.2 8.3-5.4"/>',
+  'напиток': '<path d="M7.4 4.6h9.2l-1 15.4H8.4Z"/>' +
+             '<path d="M8.1 8.8h7.8"/>'
+};
+
 /* Сегодняшняя дата: «Среда, 16 декабря» */
 const today = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 document.getElementById('date').textContent = today.charAt(0).toUpperCase() + today.slice(1);
@@ -275,6 +336,17 @@ function parseLine(line) {
   cells.push(cell);
 
   return cells.map(function (c) { return c.trim(); });
+}
+
+/* Иконка категории в мягком квадрате */
+function makeIcon(kind) {
+  const box = document.createElement('span');
+  box.className = 'card-icon';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' + ICONS[kind] + '</svg>';
+  return box;
 }
 
 /* Загрузка таблицы и показ карточек */
@@ -319,7 +391,7 @@ async function loadMenu() {
     menu.textContent = '';
     empty.hidden = true;
 
-    dishes.forEach(function (dish, i) {
+    dishes.forEach(function (dish) {
       const card = document.createElement('article');
       card.className = 'card';
 
@@ -330,15 +402,11 @@ async function loadMenu() {
       kind.className = 'card-kind';
       kind.textContent = KINDS[dish.kind];
 
-      const num = document.createElement('span');
-      num.className = 'card-num';
-      num.textContent = String(i + 1).padStart(2, '0');
-
       const name = document.createElement('h2');
       name.className = 'card-name';
       name.textContent = dish.name;
 
-      top.append(kind, num);
+      top.append(makeIcon(dish.kind), kind);
       card.append(top, name);
       menu.append(card);
     });
