@@ -1,0 +1,362 @@
+<!doctype html>
+<!--
+  «Что на обед» — страница для повара.
+  Здесь можно вписать блюда на сегодня и сохранить черновик.
+
+  ВАЖНО: черновик хранится в браузере этого устройства (localStorage).
+  Его видят только на том компьютере/телефоне, где его сохранили.
+  Чтобы меню видел весь колледж, данные нужно вести в Google-таблице.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Повару — Что на обед</title>
+
+<style>
+/* ---------------------------- СТИЛИ ----------------------------
+   Те же цвета, что на главной: без градиентов и теней. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f7f7f5;
+  color: #1a1a1a;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 20px 32px;
+}
+
+/* ------------------------------ Шапка ------------------------------ */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2f6f4e;
+}
+
+.brand::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f6f4e;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 7vw, 44px);
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.subtitle {
+  margin: 12px 0 0;
+  font-size: 16px;
+  opacity: 0.62;
+}
+
+/* ----------------------------- Форма ------------------------------- */
+
+form {
+  margin-top: 28px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+}
+
+.field + .field { margin-top: 18px; }
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2f6f4e;
+}
+
+label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f6f4e;
+}
+
+input {
+  width: 100%;
+  padding: 11px 13px;
+  font: inherit;
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  transition: border-color 0.18s;
+}
+
+input:hover { border-color: #c9c9c9; }
+
+input:focus {
+  outline: none;
+  border-color: #2f6f4e;
+}
+
+/* Кнопки: главная — акцентная, вторая — контурная */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e5e5;
+}
+
+button,
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s, background-color 0.18s;
+}
+
+button[type="submit"] {
+  color: #fff;
+  background: #2f6f4e;
+  border: 1px solid #2f6f4e;
+}
+
+button[type="submit"]:hover { background: #27603f; }
+
+.link-button {
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+}
+
+.link-button:hover { border-color: #c9c9c9; }
+
+/* --------------------------- Сообщение ----------------------------- */
+
+.status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  font-size: 15px;
+  background: rgba(47, 111, 78, 0.08);
+  border: 1px solid rgba(47, 111, 78, 0.25);
+  border-radius: 10px;
+}
+
+.status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: #2f6f4e;
+}
+
+.status.warn {
+  background: #fff;
+  border-color: #e5e5e5;
+  opacity: 0.7;
+}
+
+.status.warn::before { background: #b0b0b0; }
+
+/* ----------------------------- Подсказка --------------------------- */
+
+.note {
+  margin-top: 24px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  border: 1px dashed #e5e5e5;
+  border-radius: 12px;
+  opacity: 0.7;
+}
+
+.note b { font-weight: 600; opacity: 1; }
+
+footer {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e5e5;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+footer a {
+  color: #2f6f4e;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(47, 111, 78, 0.35);
+}
+
+footer a:hover { border-bottom-color: #2f6f4e; }
+
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  input, button, .link-button { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <p class="brand">Столовая колледжа</p>
+  <h1>Что на обед</h1>
+  <p class="subtitle">Страница повара: впишите блюда на сегодня и сохраните.</p>
+
+  <form id="form">
+    <div class="field">
+      <label for="первое">Первое</label>
+      <input id="первое" name="первое" maxlength="120" placeholder="Борщ со сметаной" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="второе">Второе</label>
+      <input id="второе" name="второе" maxlength="120" placeholder="Куриная котлета с гречкой" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="салат">Салат</label>
+      <input id="салат" name="салат" maxlength="120" placeholder="Салат из свежих овощей" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="напиток">Напиток</label>
+      <input id="напиток" name="напиток" maxlength="120" placeholder="Компот из сухофруктов" autocomplete="off">
+    </div>
+
+    <div class="actions">
+      <button type="submit">Сохранить меню</button>
+      <button type="button" class="link-button" id="clear">Очистить</button>
+      <a class="link-button" href="index.html" target="_blank" rel="noopener">Открыть сайт</a>
+    </div>
+
+    <p class="status" id="status" hidden></p>
+  </form>
+
+  <p class="note">
+    Черновик сохраняется в браузере этого устройства, поэтому меню с него видно
+    только здесь. Чтобы изменения увидел весь колледж, ведите блюда в
+    <b>Google-таблице</b>, опубликованной как CSV — сайт читает её сам.
+  </p>
+
+  <footer>
+    <a href="index.html">← Вернуться к меню</a>
+  </footer>
+</main>
+
+<script>
+/* ------------------------------ JS ------------------------------ */
+
+/* Тот же ключ, что и на главной странице */
+const DRAFT_KEY = 'menu-draft';
+
+const KINDS = ['первое', 'второе', 'салат', 'напиток'];
+
+const form = document.getElementById('form');
+const statusBox = document.getElementById('status');
+const clearButton = document.getElementById('clear');
+
+/* Показать сообщение под кнопками */
+function showStatus(text, isWarning) {
+  statusBox.textContent = text;
+  statusBox.className = isWarning ? 'status warn' : 'status';
+  statusBox.hidden = false;
+}
+
+/* Заполнить поля сохранённым черновиком */
+function fillForm() {
+  let items = null;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (saved && saved.items) items = saved.items;
+  } catch (e) {
+    items = null;
+  }
+
+  KINDS.forEach(function (kind) {
+    document.getElementById(kind).value = (items && items[kind]) || '';
+  });
+}
+
+/* Сохранить блюда из формы */
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  const items = {};
+  let filled = 0;
+
+  KINDS.forEach(function (kind) {
+    const value = document.getElementById(kind).value.trim();
+    items[kind] = value;
+    if (value) filled++;
+  });
+
+  if (!filled) {
+    showStatus('Впишите хотя бы одно блюдо.', true);
+    return;
+  }
+
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      items: items,
+      savedAt: new Date().toISOString()
+    }));
+
+    showStatus('Меню сохранено. Оно показывается на сайте на этом устройстве.');
+  } catch (e) {
+    showStatus('Браузер не разрешил сохранить меню (возможно, включён приватный режим).', true);
+  }
+});
+
+/* Убрать черновик — сайт снова начнёт брать меню из Google-таблицы */
+clearButton.addEventListener('click', function () {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (e) {
+    // ничего страшного: просто нечего удалять
+  }
+
+  KINDS.forEach(function (kind) {
+    document.getElementById(kind).value = '';
+  });
+
+  showStatus('Черновик удалён. Сайт снова показывает меню из Google-таблицы.', true);
+});
+
+fillForm();
+</script>
+</body>
+</html>

@@ -8,14 +8,15 @@
   2. Впиши блюда. Категория: Первое / Второе / Салат / Напиток.
   3. File → Share → Publish to web → выбери лист → формат CSV → Published.
   4. Скопируй ссылку и вставь её в MENU_CSV_URL в JS ниже.
-  5. Создай репозиторий на GitHub, загрузи index.html.
+  5. Создай репозиторий на GitHub, загрузи index.html и admin.html.
   6. Settings → Pages → Branch: main → Save.
   7. Сайт доступен по ссылке https://username.github.io/menu/.
 
-  КАК МЕНЯТЬ МЕНЮ: повар правит блюда в Google-таблице.
-  Сайт читает таблицу сам — при открытии и потом каждые 5 минут.
-  В настройках публикации должен стоять флажок
-  «Automatically republish when changes are made».
+  КАК МЕНЯТЬ МЕНЮ:
+  • Через Google-таблицу — правки видит весь колледж автоматически.
+  • Через админку admin.html — повар вводит блюда на сайте, черновик
+    сохраняется в браузере этого устройства (localStorage).
+    ВАЖНО: такой черновик видят только на этом устройстве.
 -->
 <html lang="ru">
 <head>
@@ -26,8 +27,7 @@
 <style>
 /* ---------------------------- СТИЛИ ----------------------------
    Плоские цвета, без градиентов и теней:
-   фон #f7f7f5, текст #1a1a1a, акцент #2f6f4e, рамки #e5e5e5.
-   Мягкие зелёные подложки — это тот же акцент с прозрачностью. */
+   фон #f7f7f5, текст #1a1a1a, акцент #2f6f4e, рамки #e5e5e5. */
 
 * { box-sizing: border-box; }
 
@@ -42,7 +42,7 @@ body {
 main {
   max-width: 720px;
   margin: 0 auto;
-  padding: 52px 20px 34px;
+  padding: 48px 20px 32px;
 }
 
 /* ------------------------------ Шапка ------------------------------ */
@@ -50,10 +50,31 @@ main {
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 22px 28px;
-  margin-bottom: 30px;
+  gap: 24px 28px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2f6f4e;
+}
+
+.brand::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f6f4e;
 }
 
 h1 {
@@ -61,39 +82,27 @@ h1 {
   font-size: clamp(34px, 8vw, 52px);
   font-weight: 640;
   letter-spacing: -0.035em;
-  line-height: 1.02;
+  line-height: 1;
 }
 
-/* Второе слово заголовка — акцентным цветом */
 h1 em {
   font-style: normal;
   color: #2f6f4e;
 }
 
 .subtitle {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   font-size: 17px;
   opacity: 0.62;
 }
 
-.subtitle::before {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2f6f4e;
-}
-
-/* Плашка с сегодняшней датой: мягкая зелёная подложка */
+/* Плашка с датой: мягкая зелёная подложка и акцентная линия слева */
 .date {
   margin: 0;
   padding: 12px 18px 13px;
   background: rgba(47, 111, 78, 0.07);
   border: 1px solid #e5e5e5;
+  border-left: 3px solid #2f6f4e;
   border-radius: 12px;
 }
 
@@ -116,10 +125,10 @@ h1 em {
 
 /* ----------------------------- Карточки ---------------------------- */
 
-/* Одна колонка на телефоне, две — от 620px */
 .grid {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+  margin-top: 24px;
 }
 
 @media (min-width: 620px) {
@@ -128,58 +137,58 @@ h1 em {
 
 .card {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   gap: 14px;
-  padding: 18px 20px 20px;
+  padding: 18px;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
-  /* Единственная анимация: рамка чуть темнеет при наведении */
   transition: border-color 0.18s;
 }
 
 .card:hover { border-color: #c9c9c9; }
-
-/* Верхняя строка карточки: иконка и категория рядом */
-.card-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
 /* Иконка категории в мягком зелёном квадрате */
 .card-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   background: rgba(47, 111, 78, 0.09);
   color: #2f6f4e;
 }
 
 .card-icon svg {
   display: block;
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
 }
 
+.card-body { min-width: 0; }
+
 .card-kind {
-  font-size: 11px;
+  display: block;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #2f6f4e;
 }
 
 .card-name {
-  margin: 0;
-  font-size: 21px;
+  margin: 3px 0 0;
+  font-size: 19px;
   font-weight: 600;
-  line-height: 1.32;
-  letter-spacing: -0.012em;
+  line-height: 1.35;
+  letter-spacing: -0.011em;
   overflow-wrap: anywhere;
+}
+
+/* Две колонки — карточки одинаковой высоты по ряду */
+@media (min-width: 620px) {
+  .grid { align-items: stretch; }
 }
 
 /* --------------------------- Заглушка ------------------------------ */
@@ -189,7 +198,7 @@ h1 em {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 0;
+  margin: 24px 0 0;
   padding: 48px 20px;
   background: #fff;
   border: 1px dashed #e5e5e5;
@@ -213,34 +222,33 @@ footer {
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  margin-top: 48px;
-  padding-top: 20px;
+  margin-top: 44px;
+  padding-top: 18px;
   border-top: 1px solid #e5e5e5;
   font-size: 14px;
 }
 
-.footer-name {
-  font-weight: 600;
-}
+.footer-name { font-weight: 600; }
 
-.footer-note {
+.footer-right {
   display: flex;
   align-items: center;
-  gap: 8px;
-  opacity: 0.55;
+  gap: 14px;
+  opacity: 0.6;
 }
 
-.footer-note::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #2f6f4e;
+.footer-right a {
+  color: #2f6f4e;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(47, 111, 78, 0.35);
+  opacity: 1;
 }
+
+.footer-right a:hover { border-bottom-color: #2f6f4e; }
 
 /* Телефон: дата и подвал — в столбик */
-@media (max-width: 559px) {
-  .head { flex-direction: column; align-items: stretch; }
+@media (max-width: 579px) {
+  .head { flex-direction: column; }
   .date { width: 100%; }
   footer { flex-direction: column; align-items: flex-start; }
 }
@@ -257,6 +265,7 @@ footer {
 <main>
   <header class="head">
     <div>
+      <p class="brand">Столовая колледжа</p>
       <h1>Что на <em>обед</em></h1>
       <p class="subtitle">Меню столовой на сегодня</p>
     </div>
@@ -272,17 +281,20 @@ footer {
   <div class="grid" id="menu"></div>
 
   <p class="empty" id="empty" role="status" aria-live="polite" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3.5 11h17"/>
-      <path d="M4.8 11a7.2 7.2 0 0 0 14.4 0"/>
+      <path d="M3.5 10.5h17"/>
+      <path d="M5 10.5a7 7 0 0 0 14 0"/>
     </svg>
     <span>Меню пока не загружено</span>
   </p>
 
   <footer>
     <span class="footer-name">Столовая колледжа</span>
-    <span class="footer-note">Обновляется автоматически</span>
+    <span class="footer-right">
+      <span>Обновляется автоматически</span>
+      <a href="admin.html">Повару</a>
+    </span>
   </footer>
 </main>
 
@@ -292,6 +304,9 @@ footer {
 /* ВСТАВЬ ССЫЛКУ НА CSV СЮДА
    Пример: 'https://docs.google.com/spreadsheets/d/e/2PACX-xxx/pub?gid=0&single=true&output=csv' */
 const MENU_CSV_URL = '';
+
+/* Ключ, под которым админка сохраняет черновик в этом браузере */
+const DRAFT_KEY = 'menu-draft';
 
 /* Категории: подпись на карточке и порядок вывода */
 const KINDS = { 'первое': 'Первое', 'второе': 'Второе', 'салат': 'Салат', 'напиток': 'Напиток' };
@@ -349,11 +364,77 @@ function makeIcon(kind) {
   return box;
 }
 
-/* Загрузка таблицы и показ карточек */
-async function loadMenu() {
+/* Черновик из админки: { первое: '…', второе: '…', … } или null */
+function readDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+
+    const data = JSON.parse(raw);
+    const items = data && data.items;
+    if (!items) return null;
+
+    const hasAny = Object.keys(KINDS).some(function (k) {
+      return (items[k] || '').trim();
+    });
+
+    return hasAny ? items : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Отрисовка карточек (или заглушки, если блюд нет) */
+function render(dishes) {
   const menu = document.getElementById('menu');
   const empty = document.getElementById('empty');
 
+  menu.textContent = '';
+
+  if (!dishes.length) {
+    empty.hidden = false;
+    return;
+  }
+
+  empty.hidden = true;
+
+  dishes.forEach(function (dish) {
+    const card = document.createElement('article');
+    card.className = 'card';
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const kind = document.createElement('span');
+    kind.className = 'card-kind';
+    kind.textContent = KINDS[dish.kind];
+
+    const name = document.createElement('h2');
+    name.className = 'card-name';
+    name.textContent = dish.name;
+
+    body.append(kind, name);
+    card.append(makeIcon(dish.kind), body);
+    menu.append(card);
+  });
+}
+
+/* Загрузка меню: сначала черновик из админки, потом Google-таблица */
+async function loadMenu() {
+  const order = Object.keys(KINDS);
+
+  // 1. Черновик, сохранённый на этом устройстве через admin.html
+  const draft = readDraft();
+  if (draft) {
+    const dishes = order
+      .filter(function (kind) { return (draft[kind] || '').trim(); })
+      .map(function (kind) { return { kind: kind, name: draft[kind].trim() }; });
+
+    render(dishes);
+    return;
+  }
+
+  // 2. Google-таблица, опубликованная как CSV
   try {
     if (!MENU_CSV_URL) throw new Error('ссылка не указана');
 
@@ -380,50 +461,29 @@ async function loadMenu() {
       if (name && KINDS[kind]) dishes.push({ kind: kind, name: name });
     });
 
-    // Порядок: первое, второе, салат, напиток
-    const order = Object.keys(KINDS);
     dishes.sort(function (a, b) {
       return order.indexOf(a.kind) - order.indexOf(b.kind);
     });
 
-    if (!dishes.length) throw new Error('таблица пустая');
-
-    menu.textContent = '';
-    empty.hidden = true;
-
-    dishes.forEach(function (dish) {
-      const card = document.createElement('article');
-      card.className = 'card';
-
-      const top = document.createElement('div');
-      top.className = 'card-top';
-
-      const kind = document.createElement('span');
-      kind.className = 'card-kind';
-      kind.textContent = KINDS[dish.kind];
-
-      const name = document.createElement('h2');
-      name.className = 'card-name';
-      name.textContent = dish.name;
-
-      top.append(makeIcon(dish.kind), kind);
-      card.append(top, name);
-      menu.append(card);
-    });
+    render(dishes);
   } catch (e) {
     // Таблица пустая, закрытая или не загрузилась — заглушка
-    menu.textContent = '';
-    empty.hidden = false;
+    render([]);
   }
 }
 
-/* Загружаем сразу и обновляем каждые 5 минут */
 loadMenu();
+
+/* Обновляем меню каждые 5 минут и при возврате на вкладку */
 setInterval(loadMenu, 5 * 60 * 1000);
 
-/* Вернулся на вкладку — проверяем свежее меню */
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden) loadMenu();
+});
+
+/* Повар сохранил черновик в соседней вкладке — сразу показываем */
+window.addEventListener('storage', function (e) {
+  if (e.key === DRAFT_KEY) loadMenu();
 });
 </script>
 </body>
