@@ -202,7 +202,11 @@ body {
      напиток   | Компот из сухофруктов
    ===================================================================== */
 
-const MENU_CSV_URL = '';
+/* Пока столовая не дала ссылку на свою таблицу, меню берётся из файла
+   menu.csv в этом же репозитории. Чтобы перейти на Google Sheets,
+   замените эту строку на ссылку вида:
+   'https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv' */
+const MENU_CSV_URL = 'https://raw.githubusercontent.com/kruon7/menu/main/menu.csv';
 
 /* Порядок категорий на странице и их подписи */
 const CATEGORY_ORDER = ['первое', 'второе', 'салат', 'напиток'];
