@@ -12,11 +12,10 @@
   6. Settings → Pages → Branch: main → Save.
   7. Сайт доступен по ссылке https://username.github.io/menu/.
 
-  КАК МЕНЯТЬ МЕНЮ: повар просто правит блюда в Google-таблице.
-  Сайт читает таблицу сам — при открытии страницы и потом каждые
-  5 минут, так что перезаливать ничего не нужно. В настройках
-  публикации должен стоять флажок «Automatically republish when
-  changes are made».
+  КАК МЕНЯТЬ МЕНЮ: повар правит блюда в Google-таблице.
+  Сайт читает таблицу сам — при открытии и потом каждые 5 минут.
+  В настройках публикации должен стоять флажок
+  «Automatically republish when changes are made».
 -->
 <html lang="ru">
 <head>
@@ -25,49 +24,91 @@
 <title>Что на обед — меню столовой на сегодня</title>
 
 <style>
-/* ---------------------------- СТИЛИ ---------------------------- */
+/* ---------------------------- СТИЛИ ----------------------------
+   Плоская тема без градиентов и теней:
+   фон #f7f7f5, текст #1a1a1a, акцент #2f6f4e, рамки #e5e5e5. */
+
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
-  padding: 40px 20px;
   background: #f7f7f5;
   color: #1a1a1a;
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Колонка контента: максимум 720px по центру */
+/* Тонкая акцентная полоса вверху страницы */
+.topline {
+  height: 3px;
+  background: #2f6f4e;
+}
+
 main {
   max-width: 720px;
   margin: 0 auto;
+  padding: 52px 20px 32px;
+}
+
+/* ------------------------------ Шапка ------------------------------ */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 24px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid #e5e5e5;
 }
 
 h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: clamp(30px, 7vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }
 
 .subtitle {
-  margin: 4px 0 0;
-  opacity: 0.62;
+  margin: 8px 0 0;
+  font-size: 17px;
+  opacity: 0.6;
 }
 
-/* Блок с датой */
+/* Сегодняшняя дата: подпись сверху, значение крупнее */
 .date {
-  display: inline-block;
-  margin: 16px 0 0;
-  padding: 8px 14px;
+  margin: 0;
+  padding: 10px 16px;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
 }
 
-.date b { color: #2f6f4e; }
+.date-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2f6f4e;
+}
 
-/* Карточки: на телефоне одна колонка, от 640px — две */
+.date-value {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ----------------------------- Карточки ---------------------------- */
+
+/* Одна колонка на телефоне, две на широком экране */
 .grid {
   display: grid;
-  gap: 16px;
-  margin-top: 28px;
+  gap: 14px;
+  margin-top: 26px;
 }
 
 @media (min-width: 640px) {
@@ -75,65 +116,127 @@ h1 {
 }
 
 .card {
-  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 18px;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
   transition: border-color 0.18s;
 }
 
-.card:hover { border-color: #bdbdbd; }
+/* На широком экране карточки одинаковой высоты, название — у нижнего края */
+@media (min-width: 640px) {
+  .card {
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 118px;
+  }
+}
 
-/* Название категории: Первое, Второе, Салат, Напиток */
-.card span {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 12px;
+.card:hover { border-color: #c4c4c4; }
+
+/* Верхняя строка карточки: категория слева, номер справа */
+.card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-kind {
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #2f6f4e;
 }
 
-.card h2 {
+/* Номер блюда — тихий, только для ритма */
+.card-num {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.28;
+}
+
+.card-name {
   margin: 0;
-  font-size: 18px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
   overflow-wrap: anywhere;
 }
 
-/* Заглушка «Меню пока не загружено» */
+/* --------------------------- Заглушка ------------------------------ */
+
 .empty {
-  margin: 28px 0 0;
-  padding: 28px 20px;
+  margin: 26px 0 0;
+  padding: 44px 20px;
   text-align: center;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
-  opacity: 0.62;
+  font-size: 17px;
+  opacity: 0.6;
 }
 
+/* ----------------------------- Подвал ------------------------------ */
+
 footer {
-  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 44px;
   padding-top: 16px;
   border-top: 1px solid #e5e5e5;
   font-size: 14px;
-  opacity: 0.62;
+  opacity: 0.55;
+}
+
+/* На узком экране дата уходит под заголовок */
+@media (max-width: 559px) {
+  .head { flex-direction: column; align-items: flex-start; }
+  .date { width: 100%; }
+  footer { flex-direction: column; }
+}
+
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
 }
 </style>
 </head>
 <body>
 
+<div class="topline"></div>
+
 <main>
-  <h1>Что на обед</h1>
-  <p class="subtitle">Меню столовой на сегодня</p>
-  <p class="date" id="date"></p>
+  <header class="head">
+    <div>
+      <h1>Что на обед</h1>
+      <p class="subtitle">Меню столовой на сегодня</p>
+    </div>
+
+    <!-- Дата подставляется скриптом -->
+    <p class="date">
+      <span class="date-label">Сегодня</span>
+      <span class="date-value" id="date"></span>
+    </p>
+  </header>
 
   <!-- Сюда JS вставляет карточки блюд -->
   <div class="grid" id="menu"></div>
 
   <p class="empty" id="empty" hidden>Меню пока не загружено</p>
 
-  <footer>Столовая колледжа</footer>
+  <footer>
+    <span>Столовая колледжа</span>
+    <span>Обновляется автоматически</span>
+  </footer>
 </main>
 
 <script>
@@ -143,9 +246,10 @@ footer {
    Пример: 'https://docs.google.com/spreadsheets/d/e/2PACX-xxx/pub?gid=0&single=true&output=csv' */
 const MENU_CSV_URL = '';
 
-/* Категории: подписи на карточках и порядок вывода.
-   Слева — как может написать повар, справа — нормальная категория. */
+/* Категории: подпись на карточке и порядок вывода */
 const KINDS = { 'первое': 'Первое', 'второе': 'Второе', 'салат': 'Салат', 'напиток': 'Напиток' };
+
+/* Как повар может назвать категорию иначе */
 const ALIASES = {
   'суп': 'первое', 'первое блюдо': 'первое',
   'горячее': 'второе', 'гарнир': 'второе', 'второе блюдо': 'второе',
@@ -155,10 +259,9 @@ const ALIASES = {
 
 /* Сегодняшняя дата: «Среда, 16 декабря» */
 const today = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-const dateText = today.charAt(0).toUpperCase() + today.slice(1);
-document.getElementById('date').innerHTML = dateText.replace(/(\d+)/, '<b>$1</b>');
+document.getElementById('date').textContent = today.charAt(0).toUpperCase() + today.slice(1);
 
-/* Разбор одной строки CSV: понимает кавычки и запятые внутри названия */
+/* Разбор строки CSV: кавычки и запятые внутри названия не ломают строку */
 function parseLine(line) {
   const cells = [];
   let cell = '';
@@ -187,11 +290,11 @@ async function loadMenu() {
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('таблица не открылась');
 
-    // Убираем BOM, который добавляет Google, и делим на строки
+    // Убираем BOM от Google и делим на строки
     const text = (await res.text()).replace(/^\uFEFF/, '');
     const rows = text.split(/\r?\n/).filter(function (r) { return r.trim(); });
 
-    // Если первая строка — заголовки, пропускаем её
+    // Первая строка обычно с заголовками — пропускаем
     if (rows.length && /категор|блюдо/i.test(rows[0])) rows.shift();
 
     const dishes = [];
@@ -213,34 +316,44 @@ async function loadMenu() {
 
     if (!dishes.length) throw new Error('таблица пустая');
 
-    // Перерисовываем список заново
     menu.textContent = '';
     empty.hidden = true;
 
-    dishes.forEach(function (dish) {
+    dishes.forEach(function (dish, i) {
       const card = document.createElement('article');
       card.className = 'card';
 
+      const top = document.createElement('div');
+      top.className = 'card-top';
+
       const kind = document.createElement('span');
+      kind.className = 'card-kind';
       kind.textContent = KINDS[dish.kind];
 
+      const num = document.createElement('span');
+      num.className = 'card-num';
+      num.textContent = String(i + 1).padStart(2, '0');
+
       const name = document.createElement('h2');
+      name.className = 'card-name';
       name.textContent = dish.name;
 
-      card.append(kind, name);
+      top.append(kind, num);
+      card.append(top, name);
       menu.append(card);
     });
   } catch (e) {
-    // Таблица пустая, закрытая или не загрузилась — показываем заглушку
+    // Таблица пустая, закрытая или не загрузилась — заглушка
+    menu.textContent = '';
     empty.hidden = false;
   }
 }
 
-/* Загружаем сразу и обновляем каждые 5 минут — страницу можно не перезагружать */
+/* Загружаем сразу и обновляем каждые 5 минут */
 loadMenu();
 setInterval(loadMenu, 5 * 60 * 1000);
 
-/* Вернулся на вкладку — сразу проверяем свежее меню */
+/* Вернулся на вкладку — проверяем свежее меню */
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden) loadMenu();
 });
