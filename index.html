@@ -3,20 +3,18 @@
   «Что на обед» — меню столовой колледжа на сегодня.
   Один файл: HTML, CSS и JavaScript. Без фреймворков и библиотек.
 
-  КАК СДЕЛАТЬ САЙТ:
-  1. Создай Google-таблицу с колонками «Категория» и «Блюдо».
-  2. Впиши блюда. Категория: Первое / Второе / Салат / Напиток.
-  3. File → Share → Publish to web → выбери лист → формат CSV → Published.
-  4. Скопируй ссылку и вставь её в MENU_CSV_URL в JS ниже.
-  5. Создай репозиторий на GitHub, загрузи index.html и admin.html.
-  6. Settings → Pages → Branch: main → Save.
-  7. Сайт доступен по ссылке https://username.github.io/menu/.
+  КАК ЭТО РАБОТАЕТ:
+  • Меню лежит в файле menu.json в этом же репозитории.
+  • Повар меняет его на странице admin.html — файл обновляется
+    в GitHub, и через минуту новое меню видят все: и на телефонах,
+    и на компьютерах.
+  • Если menu.json пустой, сайт пробует Google-таблицу (MENU_CSV_URL),
+    а если и её нет — показывает «Меню пока не загружено».
 
-  КАК МЕНЯТЬ МЕНЮ:
-  • Через Google-таблицу — правки видит весь колледж автоматически.
-  • Через админку admin.html — повар вводит блюда на сайте, черновик
-    сохраняется в браузере этого устройства (localStorage).
-    ВАЖНО: такой черновик видят только на этом устройстве.
+  ГДЕ ЧТО ЛЕЖИТ:
+  index.html — эта страница для школьников;
+  admin.html — страница повара;
+  menu.json  — само меню (его пишет админка).
 -->
 <html lang="ru">
 <head>
@@ -186,11 +184,6 @@ h1 em {
   overflow-wrap: anywhere;
 }
 
-/* Две колонки — карточки одинаковой высоты по ряду */
-@media (min-width: 620px) {
-  .grid { align-items: stretch; }
-}
-
 /* --------------------------- Заглушка ------------------------------ */
 
 .empty {
@@ -301,12 +294,12 @@ footer {
 <script>
 /* ------------------------------ JS ------------------------------ */
 
-/* ВСТАВЬ ССЫЛКУ НА CSV СЮДА
-   Пример: 'https://docs.google.com/spreadsheets/d/e/2PACX-xxx/pub?gid=0&single=true&output=csv' */
+/* Необязательно: ссылка на Google-таблицу, опубликованную как CSV.
+   Нужна только как запасной источник, если menu.json пустой. */
 const MENU_CSV_URL = '';
 
-/* Ключ, под которым админка сохраняет черновик в этом браузере */
-const DRAFT_KEY = 'menu-draft';
+/* Файл с меню — его обновляет страница повара admin.html */
+const MENU_JSON_URL = 'menu.json';
 
 /* Категории: подпись на карточке и порядок вывода */
 const KINDS = { 'первое': 'Первое', 'второе': 'Второе', 'салат': 'Салат', 'напиток': 'Напиток' };
@@ -364,26 +357,6 @@ function makeIcon(kind) {
   return box;
 }
 
-/* Черновик из админки: { первое: '…', второе: '…', … } или null */
-function readDraft() {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-
-    const data = JSON.parse(raw);
-    const items = data && data.items;
-    if (!items) return null;
-
-    const hasAny = Object.keys(KINDS).some(function (k) {
-      return (items[k] || '').trim();
-    });
-
-    return hasAny ? items : null;
-  } catch (e) {
-    return null;
-  }
-}
-
 /* Отрисовка карточек (или заглушки, если блюд нет) */
 function render(dishes) {
   const menu = document.getElementById('menu');
@@ -419,71 +392,83 @@ function render(dishes) {
   });
 }
 
-/* Загрузка меню: сначала черновик из админки, потом Google-таблица */
-async function loadMenu() {
+/* Меню из menu.json: { items: { первое: '…', … } } */
+async function loadJson() {
+  const res = await fetch(MENU_JSON_URL + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!res.ok) return null;
+
+  const data = await res.json();
+  const items = data && data.items;
+  if (!items) return null;
+
   const order = Object.keys(KINDS);
+  const dishes = order
+    .filter(function (kind) { return (items[kind] || '').trim(); })
+    .map(function (kind) { return { kind: kind, name: items[kind].trim() }; });
 
-  // 1. Черновик, сохранённый на этом устройстве через admin.html
-  const draft = readDraft();
-  if (draft) {
-    const dishes = order
-      .filter(function (kind) { return (draft[kind] || '').trim(); })
-      .map(function (kind) { return { kind: kind, name: draft[kind].trim() }; });
+  return dishes.length ? dishes : null;
+}
 
-    render(dishes);
-    return;
-  }
+/* Меню из Google-таблицы (запасной вариант) */
+async function loadCsv() {
+  if (!MENU_CSV_URL) return null;
 
-  // 2. Google-таблица, опубликованная как CSV
+  const url = MENU_CSV_URL + (MENU_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) return null;
+
+  const text = (await res.text()).replace(/^\uFEFF/, '');
+  const rows = text.split(/\r?\n/).filter(function (r) { return r.trim(); });
+
+  if (rows.length && /категор|блюдо/i.test(rows[0])) rows.shift();
+
+  const dishes = [];
+
+  rows.forEach(function (row) {
+    const cells = parseLine(row);
+    let kind = (cells[0] || '').toLowerCase();
+    const name = cells[1] || '';
+
+    kind = ALIASES[kind] || kind;
+    if (name && KINDS[kind]) dishes.push({ kind: kind, name: name });
+  });
+
+  const order = Object.keys(KINDS);
+  dishes.sort(function (a, b) {
+    return order.indexOf(a.kind) - order.indexOf(b.kind);
+  });
+
+  return dishes.length ? dishes : null;
+}
+
+/* Загрузка меню: сначала menu.json, потом Google-таблица */
+async function loadMenu() {
   try {
-    if (!MENU_CSV_URL) throw new Error('ссылка не указана');
+    const fromJson = await loadJson();
+    if (fromJson) { render(fromJson); return; }
 
-    // t=… не даёт браузеру показать старую версию из кэша
-    const url = MENU_CSV_URL + (MENU_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('таблица не открылась');
+    const fromCsv = await loadCsv();
+    if (fromCsv) { render(fromCsv); return; }
 
-    // Убираем BOM от Google и делим на строки
-    const text = (await res.text()).replace(/^\uFEFF/, '');
-    const rows = text.split(/\r?\n/).filter(function (r) { return r.trim(); });
-
-    // Первая строка обычно с заголовками — пропускаем
-    if (rows.length && /категор|блюдо/i.test(rows[0])) rows.shift();
-
-    const dishes = [];
-
-    rows.forEach(function (row) {
-      const cells = parseLine(row);
-      let kind = (cells[0] || '').toLowerCase();
-      const name = cells[1] || '';
-
-      kind = ALIASES[kind] || kind;
-      if (name && KINDS[kind]) dishes.push({ kind: kind, name: name });
-    });
-
-    dishes.sort(function (a, b) {
-      return order.indexOf(a.kind) - order.indexOf(b.kind);
-    });
-
-    render(dishes);
-  } catch (e) {
-    // Таблица пустая, закрытая или не загрузилась — заглушка
     render([]);
+  } catch (e) {
+    // Нет сети или файл повреждён — пробуем таблицу, потом заглушку
+    try {
+      const fromCsv = await loadCsv();
+      render(fromCsv || []);
+    } catch (err) {
+      render([]);
+    }
   }
 }
 
 loadMenu();
 
-/* Обновляем меню каждые 5 минут и при возврате на вкладку */
-setInterval(loadMenu, 5 * 60 * 1000);
+/* Проверяем обновления каждую минуту и при возврате на вкладку */
+setInterval(loadMenu, 60 * 1000);
 
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden) loadMenu();
-});
-
-/* Повар сохранил черновик в соседней вкладке — сразу показываем */
-window.addEventListener('storage', function (e) {
-  if (e.key === DRAFT_KEY) loadMenu();
 });
 </script>
 </body>

@@ -1,11 +1,17 @@
 <!doctype html>
 <!--
-  «Что на обед» — страница для повара.
-  Здесь можно вписать блюда на сегодня и сохранить черновик.
+  «Что на обед» — страница повара.
+  Здесь повар вписывает блюда и публикует меню для всего колледжа.
 
-  ВАЖНО: черновик хранится в браузере этого устройства (localStorage).
-  Его видят только на том компьютере/телефоне, где его сохранили.
-  Чтобы меню видел весь колледж, данные нужно вести в Google-таблице.
+  КАК ЭТО РАБОТАЕТ:
+  • Кнопка «Опубликовать» записывает файл menu.json в репозиторий
+    на GitHub. Главная страница читает этот файл, поэтому новое меню
+    сразу видят все — на любом телефоне и компьютере.
+  • Для записи нужен токен GitHub. Он создаётся один раз:
+    GitHub → Settings → Developer settings → Personal access tokens →
+    Fine-grained tokens → Generate new token.
+    Доступ: только этот репозиторий, разрешение Contents → Read and write.
+    Токен хранится в браузере повара и никуда больше не отправляется.
 -->
 <html lang="ru">
 <head>
@@ -69,14 +75,24 @@ h1 {
   opacity: 0.62;
 }
 
-/* ----------------------------- Форма ------------------------------- */
+/* ----------------------------- Формы ------------------------------- */
 
-form {
-  margin-top: 28px;
+form,
+.panel {
+  margin-top: 24px;
   padding: 22px;
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2f6f4e;
 }
 
 .field + .field { margin-top: 18px; }
@@ -119,7 +135,14 @@ input:focus {
   border-color: #2f6f4e;
 }
 
-/* Кнопки: главная — акцентная, вторая — контурная */
+.hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+/* Кнопки: главная — акцентная, остальные — контурные */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -150,6 +173,11 @@ button[type="submit"] {
 }
 
 button[type="submit"]:hover { background: #27603f; }
+
+button[type="submit"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 .link-button {
   color: #1a1a1a;
@@ -194,7 +222,7 @@ button[type="submit"]:hover { background: #27603f; }
 /* ----------------------------- Подсказка --------------------------- */
 
 .note {
-  margin-top: 24px;
+  margin-top: 20px;
   padding: 16px 18px;
   font-size: 14px;
   line-height: 1.55;
@@ -203,7 +231,7 @@ button[type="submit"]:hover { background: #27603f; }
   opacity: 0.7;
 }
 
-.note b { font-weight: 600; opacity: 1; }
+.note b { font-weight: 600; }
 
 footer {
   margin-top: 32px;
@@ -233,9 +261,40 @@ footer a:hover { border-bottom-color: #2f6f4e; }
 <main>
   <p class="brand">Столовая колледжа</p>
   <h1>Что на обед</h1>
-  <p class="subtitle">Страница повара: впишите блюда на сегодня и сохраните.</p>
+  <p class="subtitle">Страница повара: впишите блюда на сегодня и опубликуйте.</p>
 
+  <!-- ------------------- Настройка публикации ------------------- -->
+  <section class="panel" id="setup">
+    <h2>Публикация</h2>
+
+    <div class="field">
+      <label for="repo">Репозиторий</label>
+      <input id="repo" placeholder="username/menu" autocomplete="off" spellcheck="false">
+      <p class="hint">Владелец и название репозитория через слэш, например: kruon7/menu</p>
+    </div>
+
+    <div class="field">
+      <label for="token">Токен GitHub</label>
+      <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+      <p class="hint">
+        Нужен один раз. GitHub → Settings → Developer settings → Personal access tokens →
+        Fine-grained tokens. Доступ только к этому репозиторию, разрешение
+        Contents → Read and write. Токен сохраняется только в этом браузере.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="saveSetup">Сохранить настройки</button>
+      <button type="button" class="link-button" id="forgetToken">Забыть токен</button>
+    </div>
+
+    <p class="status" id="setupStatus" hidden></p>
+  </section>
+
+  <!-- ------------------------- Само меню ------------------------ -->
   <form id="form">
+    <h2>Меню на сегодня</h2>
+
     <div class="field">
       <label for="первое">Первое</label>
       <input id="первое" name="первое" maxlength="120" placeholder="Борщ со сметаной" autocomplete="off">
@@ -257,8 +316,8 @@ footer a:hover { border-bottom-color: #2f6f4e; }
     </div>
 
     <div class="actions">
-      <button type="submit">Сохранить меню</button>
-      <button type="button" class="link-button" id="clear">Очистить</button>
+      <button type="submit" id="publish">Опубликовать</button>
+      <button type="button" class="link-button" id="clear">Очистить меню</button>
       <a class="link-button" href="index.html" target="_blank" rel="noopener">Открыть сайт</a>
     </div>
 
@@ -266,9 +325,9 @@ footer a:hover { border-bottom-color: #2f6f4e; }
   </form>
 
   <p class="note">
-    Черновик сохраняется в браузере этого устройства, поэтому меню с него видно
-    только здесь. Чтобы изменения увидел весь колледж, ведите блюда в
-    <b>Google-таблице</b>, опубликованной как CSV — сайт читает её сам.
+    После публикации меню обновляется у всех: школьники увидят новые блюда
+    в течение минуты, страницу перезагружать не нужно. Если меню очистить,
+    сайт покажет «Меню пока не загружено».
   </p>
 
   <footer>
@@ -279,42 +338,138 @@ footer a:hover { border-bottom-color: #2f6f4e; }
 <script>
 /* ------------------------------ JS ------------------------------ */
 
-/* Тот же ключ, что и на главной странице */
-const DRAFT_KEY = 'menu-draft';
-
 const KINDS = ['первое', 'второе', 'салат', 'напиток'];
+const FILE_PATH = 'menu.json';
+const SETTINGS_KEY = 'menu-admin-settings';
 
 const form = document.getElementById('form');
 const statusBox = document.getElementById('status');
+const setupStatus = document.getElementById('setupStatus');
+const repoInput = document.getElementById('repo');
+const tokenInput = document.getElementById('token');
+const publishButton = document.getElementById('publish');
+const saveSetupButton = document.getElementById('saveSetup');
+const forgetButton = document.getElementById('forgetToken');
 const clearButton = document.getElementById('clear');
 
-/* Показать сообщение под кнопками */
-function showStatus(text, isWarning) {
-  statusBox.textContent = text;
-  statusBox.className = isWarning ? 'status warn' : 'status';
-  statusBox.hidden = false;
+/* Настройки: репозиторий и токен хранятся в этом браузере */
+function readSettings() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    return data || {};
+  } catch (e) {
+    return {};
+  }
 }
 
-/* Заполнить поля сохранённым черновиком */
-function fillForm() {
-  let items = null;
+function writeSettings(settings) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
 
+function showStatus(box, text, isWarning) {
+  box.textContent = text;
+  box.className = isWarning ? 'status warn' : 'status';
+  box.hidden = false;
+}
+
+/* Адрес API GitHub по строке «owner/repo» */
+function apiUrl(repo) {
+  const parts = repo.split('/');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  return 'https://api.github.com/repos/' + parts[0].trim() + '/' + parts[1].trim() + '/contents/' + FILE_PATH;
+}
+
+/* Заголовки для GitHub API */
+function apiHeaders(token) {
+  return {
+    'Authorization': 'Bearer ' + token,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+
+/* Кодирование/декодирование содержимого файла в base64 (UTF-8) */
+function encodeBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  bytes.forEach(function (b) { binary += String.fromCharCode(b); });
+  return btoa(binary);
+}
+
+function decodeBase64(base64) {
+  const binary = atob(base64.replace(/\n/g, ''));
+  const bytes = Uint8Array.from(binary, function (c) { return c.charCodeAt(0); });
+  return new TextDecoder().decode(bytes);
+}
+
+/* Текущий файл menu.json в репозитории: { sha, items } или null */
+async function fetchRemote(repo, token) {
+  const url = apiUrl(repo);
+  if (!url) throw new Error('Укажите репозиторий в виде username/menu.');
+
+  const res = await fetch(url + '?t=' + Date.now(), { headers: apiHeaders(token) });
+
+  if (res.status === 404) return null;
+
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('GitHub не принял токен. Проверьте, что он действует и даёт доступ к этому репозиторию.');
+  }
+
+  if (!res.ok) throw new Error('Не удалось прочитать menu.json (код ' + res.status + ').');
+
+  const data = await res.json();
+
+  let items = null;
   try {
-    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-    if (saved && saved.items) items = saved.items;
+    items = JSON.parse(decodeBase64(data.content)).items;
   } catch (e) {
     items = null;
   }
 
+  return { sha: data.sha, items: items };
+}
+
+/* Запись menu.json через API GitHub */
+async function saveRemote(repo, token, items) {
+  const url = apiUrl(repo);
+  const current = await fetchRemote(repo, token);
+
+  const body = {
+    message: 'Меню на ' + new Date().toLocaleDateString('ru-RU'),
+    content: encodeBase64(JSON.stringify({ updatedAt: new Date().toISOString(), items: items }, null, 2)),
+    branch: 'main'
+  };
+
+  // Если файл уже есть, GitHub требует его текущий sha
+  if (current) body.sha = current.sha;
+
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: apiHeaders(token),
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    let reason = 'код ' + res.status;
+    try {
+      const error = await res.json();
+      if (error && error.message) reason = error.message;
+    } catch (e) {
+      // оставляем код статуса
+    }
+    throw new Error('GitHub не сохранил меню: ' + reason);
+  }
+}
+
+/* Заполнить поля меню */
+function fillForm(items) {
   KINDS.forEach(function (kind) {
     document.getElementById(kind).value = (items && items[kind]) || '';
   });
 }
 
-/* Сохранить блюда из формы */
-form.addEventListener('submit', function (e) {
-  e.preventDefault();
-
+/* Собрать блюда из формы */
+function readForm() {
   const items = {};
   let filled = 0;
 
@@ -324,39 +479,127 @@ form.addEventListener('submit', function (e) {
     if (value) filled++;
   });
 
-  if (!filled) {
-    showStatus('Впишите хотя бы одно блюдо.', true);
+  return { items: items, filled: filled };
+}
+
+/* Сохранение настроек */
+saveSetupButton.addEventListener('click', function () {
+  const repo = repoInput.value.trim();
+  const token = tokenInput.value.trim();
+
+  if (!apiUrl(repo)) {
+    showStatus(setupStatus, 'Репозиторий укажите в виде username/menu.', true);
     return;
   }
 
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({
-      items: items,
-      savedAt: new Date().toISOString()
-    }));
+  if (!token) {
+    showStatus(setupStatus, 'Вставьте токен GitHub.', true);
+    return;
+  }
 
-    showStatus('Меню сохранено. Оно показывается на сайте на этом устройстве.');
-  } catch (e) {
-    showStatus('Браузер не разрешил сохранить меню (возможно, включён приватный режим).', true);
+  writeSettings({ repo: repo, token: token });
+  showStatus(setupStatus, 'Настройки сохранены. Теперь можно публиковать меню.');
+});
+
+/* Забыть токен на этом устройстве */
+forgetButton.addEventListener('click', function () {
+  const settings = readSettings();
+  delete settings.token;
+  writeSettings(settings);
+  tokenInput.value = '';
+  showStatus(setupStatus, 'Токен удалён с этого устройства.', true);
+});
+
+/* Публикация меню */
+form.addEventListener('submit', async function (e) {
+  e.preventDefault();
+
+  const settings = readSettings();
+  const repo = (repoInput.value.trim() || settings.repo || '');
+  const token = (tokenInput.value.trim() || settings.token || '');
+
+  if (!apiUrl(repo)) {
+    showStatus(statusBox, 'Сначала укажите репозиторий в блоке «Публикация» выше.', true);
+    return;
+  }
+
+  if (!token) {
+    showStatus(statusBox, 'Сначала вставьте токен GitHub в блоке «Публикация» выше.', true);
+    return;
+  }
+
+  const { items, filled } = readForm();
+
+  if (!filled) {
+    showStatus(statusBox, 'Впишите хотя бы одно блюдо или нажмите «Очистить меню».', true);
+    return;
+  }
+
+  publishButton.disabled = true;
+  showStatus(statusBox, 'Публикуем меню…', true);
+
+  try {
+    writeSettings({ repo: repo, token: token });
+    await saveRemote(repo, token, items);
+    showStatus(statusBox, 'Меню опубликовано. Через минуту его увидят все на сайте.');
+  } catch (err) {
+    showStatus(statusBox, err.message, true);
+  } finally {
+    publishButton.disabled = false;
   }
 });
 
-/* Убрать черновик — сайт снова начнёт брать меню из Google-таблицы */
-clearButton.addEventListener('click', function () {
-  try {
-    localStorage.removeItem(DRAFT_KEY);
-  } catch (e) {
-    // ничего страшного: просто нечего удалять
+/* Очистить меню: публикуем пустые поля */
+clearButton.addEventListener('click', async function () {
+  const settings = readSettings();
+  const repo = (repoInput.value.trim() || settings.repo || '');
+  const token = (tokenInput.value.trim() || settings.token || '');
+
+  if (!apiUrl(repo) || !token) {
+    KINDS.forEach(function (kind) { document.getElementById(kind).value = ''; });
+    showStatus(statusBox, 'Поля очищены. Чтобы очистить меню на сайте, укажите репозиторий и токен.', true);
+    return;
   }
 
-  KINDS.forEach(function (kind) {
-    document.getElementById(kind).value = '';
-  });
+  publishButton.disabled = true;
+  showStatus(statusBox, 'Очищаем меню…', true);
 
-  showStatus('Черновик удалён. Сайт снова показывает меню из Google-таблицы.', true);
+  try {
+    await saveRemote(repo, token, { 'первое': '', 'второе': '', 'салат': '', 'напиток': '' });
+    fillForm(null);
+    showStatus(statusBox, 'Меню очищено. Сайт показывает «Меню пока не загружено».');
+  } catch (err) {
+    showStatus(statusBox, err.message, true);
+  } finally {
+    publishButton.disabled = false;
+  }
 });
 
-fillForm();
+/* При открытии: подставляем настройки и текущее меню из репозитория */
+(function init() {
+  const settings = readSettings();
+
+  if (settings.repo) repoInput.value = settings.repo;
+  if (settings.token) tokenInput.value = settings.token;
+
+  // Репозиторий угадываем по адресу страницы: username.github.io/menu/
+  if (!repoInput.value && /\.github\.io$/.test(location.hostname)) {
+    const owner = location.hostname.split('.')[0];
+    const repo = location.pathname.split('/').filter(Boolean)[0];
+    if (owner && repo) repoInput.value = owner + '/' + repo;
+  }
+
+  if (settings.token && repoInput.value) {
+    fetchRemote(repoInput.value, settings.token)
+      .then(function (remote) {
+        if (remote && remote.items) fillForm(remote.items);
+        showStatus(setupStatus, 'Настройки на месте, меню подгружено из репозитория.');
+      })
+      .catch(function (err) {
+        showStatus(setupStatus, err.message, true);
+      });
+  }
+})();
 </script>
 </body>
 </html>
