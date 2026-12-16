@@ -1,21 +1,20 @@
 <!doctype html>
 <!--
   «Что на обед» — страница повара.
-  Впишите блюда и нажмите «Опубликовать» — меню увидят все.
+
+  Впишите блюда и нажмите «Опубликовать». Всё. Ничего вводить больше
+  не нужно: ни кодов, ни паролей, ни адресов.
 
   КАК ЭТО РАБОТАЕТ:
-  • Кнопка «Опубликовать» записывает меню в файл menu.json в этом же
-    репозитории на GitHub. Главная страница читает этот файл, поэтому
-    новое меню сразу видят все — на любом телефоне и компьютере.
-  • Один раз нужен код доступа GitHub (токен). Он вставляется на этой
-    странице, хранится только в браузере повара и больше не спрашивается.
-    Создать: https://github.com/settings/personal-access-tokens/new
-    Репозиторий — только kruon7/menu, разрешение Contents → Read and write.
+  • Меню сохраняется в простое онлайн-хранилище TextDB (адрес — в MENU_STORE
+    ниже, тот же адрес указан в index.html). Регистрация там не нужна,
+    ключи не нужны — запись идёт по адресу страницы.
+  • Школьная страница читает это меню каждую минуту, поэтому новое
+    расписание видят все сразу.
 
   ФАЙЛЫ:
   index.html — страница для школьников;
-  admin.html — эта страница;
-  menu.json  — само меню (его пишет кнопка «Опубликовать»).
+  admin.html — эта страница.
 -->
 <html lang="ru">
 <head>
@@ -165,7 +164,6 @@ button {
   font-size: 14px;
 }
 
-.aside a,
 .text-button {
   padding: 0;
   font: inherit;
@@ -175,10 +173,8 @@ button {
   border: 0;
   border-bottom: 1px solid rgba(47, 111, 78, 0.35);
   border-radius: 0;
-  text-decoration: none;
 }
 
-.aside a:hover,
 .text-button:hover { border-bottom-color: #2f6f4e; }
 
 .aside span { opacity: 0.55; }
@@ -214,47 +210,6 @@ button {
 }
 
 .status.warn::before { background: #b0b0b0; }
-
-/* ------------------------- Код доступа ----------------------------
-   Показывается только пока код не сохранён. */
-
-details {
-  margin-top: 18px;
-  padding: 16px 18px;
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-}
-
-summary {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #2f6f4e;
-  cursor: pointer;
-}
-
-summary::marker { color: #2f6f4e; }
-
-details[open] summary { margin-bottom: 14px; }
-
-details input { margin-top: 2px; }
-
-details .hint {
-  margin: 10px 0 0;
-  font-size: 13px;
-  line-height: 1.55;
-  opacity: 0.62;
-}
-
-details .hint a {
-  color: #2f6f4e;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(47, 111, 78, 0.35);
-}
-
-details .hint a:hover { border-bottom-color: #2f6f4e; }
 
 /* ------------------------------ Подвал ----------------------------- */
 
@@ -323,28 +278,8 @@ footer a:hover { border-bottom-color: #2f6f4e; }
     <p class="status" id="status" role="status" aria-live="polite" hidden></p>
   </form>
 
-  <!-- Показывается, только пока на этом устройстве нет кода доступа -->
-  <details id="setup" hidden>
-    <summary>Код доступа GitHub</summary>
-
-    <input id="token" type="password" placeholder="github_pat_…"
-           autocomplete="off" spellcheck="false" aria-label="Код доступа GitHub">
-
-    <p class="hint">
-      Нужен один раз, чтобы публиковать меню. Хранится только в этом браузере.
-      <br>
-      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">
-        Создать код на GitHub
-      </a>
-      → Repository access: только kruon7/menu → Permissions: Contents → Read and write.
-    </p>
-  </details>
-
-  <p class="status" id="tokenStatus" hidden></p>
-
   <footer>
     <a href="index.html">← Вернуться к меню</a>
-    <span id="forgetWrap" hidden> · <a href="#" id="forget">Забыть код доступа</a></span>
   </footer>
 </main>
 
@@ -352,144 +287,48 @@ footer a:hover { border-bottom-color: #2f6f4e; }
 /* ------------------------------ JS ------------------------------ */
 
 const KINDS = ['первое', 'второе', 'салат', 'напиток'];
-const FILE_PATH = 'menu.json';
 
-/* Токен лежит в браузере повара, поэтому публикация — одно нажатие */
-const TOKEN_KEY = 'menu-admin-token';
-
-/* Репозиторий определяем по адресу страницы: username.github.io/menu/ */
-function detectRepo() {
-  const parts = location.pathname.split('/').filter(Boolean);
-  if (/\.github\.io$/.test(location.hostname) && parts.length) {
-    return location.hostname.split('.')[0] + '/' + parts[0];
-  }
-  return 'kruon7/menu';
-}
-
-const REPO = detectRepo();
+/* То же хранилище, что и на главной странице */
+const MENU_STORE = 'https://textdb.dev/api/data/menu-e449c145dfeb0f3a9f69';
 
 const form = document.getElementById('form');
 const statusBox = document.getElementById('status');
-const tokenStatus = document.getElementById('tokenStatus');
-const setup = document.getElementById('setup');
-const tokenInput = document.getElementById('token');
 const publishButton = document.getElementById('publish');
-const forgetWrap = document.getElementById('forgetWrap');
 
-/* ---------------------- Сообщения и токен ---------------------- */
-
-function showStatus(box, text, isWarning) {
-  box.textContent = text;
-  box.className = isWarning ? 'status warn' : 'status';
-  box.hidden = false;
+function showStatus(text, isWarning) {
+  statusBox.textContent = text;
+  statusBox.className = isWarning ? 'status warn' : 'status';
+  statusBox.hidden = false;
 }
 
-function savedToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY) || '';
-  } catch (e) {
-    return '';
-  }
-}
+/* ---------------------- Хранилище меню ---------------------- */
 
-function rememberToken(token) {
-  try {
-    localStorage.setItem(TOKEN_KEY, token);
-  } catch (e) {
-    // приватный режим — код спросим в следующий раз
-  }
-}
-
-function forgetToken() {
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-  } catch (e) {
-    // нечего забывать
-  }
-}
-
-/* Блок с кодом показываем, только если кода нет */
-function toggleSetup() {
-  const hasToken = !!savedToken();
-  setup.hidden = hasToken;
-  forgetWrap.hidden = !hasToken;
-  if (hasToken) setup.open = false;
-}
-
-/* ---------------------- GitHub API ---------------------- */
-
-function apiUrl() {
-  return 'https://api.github.com/repos/' + REPO + '/contents/' + FILE_PATH;
-}
-
-function apiHeaders(token) {
-  return {
-    'Authorization': 'Bearer ' + token,
-    'Accept': 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28'
-  };
-}
-
-/* Русский текст в base64 (UTF-8) */
-function encodeBase64(text) {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  bytes.forEach(function (b) { binary += String.fromCharCode(b); });
-  return btoa(binary);
-}
-
-/* Ошибка «код доступа не подошёл» — только её просим вставить заново */
-function authError() {
-  const err = new Error('Код доступа не подошёл. Вставьте новый.');
-  err.auth = true;
-  return err;
-}
-
-/* sha нужен, чтобы перезаписать уже существующий меню.json */
-async function fetchSha(token) {
-  const res = await fetch(apiUrl() + '?t=' + Date.now(), { headers: apiHeaders(token) });
-
-  if (res.status === 404) return null;
-
-  if (res.status === 401 || res.status === 403) throw authError();
-
-  if (!res.ok) throw new Error('GitHub не ответил (код ' + res.status + '). Попробуйте ещё раз.');
-
-  const data = await res.json();
-  return data.sha;
-}
-
-async function publishRemote(token, items) {
-  const body = {
-    message: 'Меню на ' + new Date().toLocaleDateString('ru-RU'),
-    content: encodeBase64(JSON.stringify({ updatedAt: new Date().toISOString(), items: items }, null, 2)),
-    branch: 'main'
-  };
-
-  const sha = await fetchSha(token);
-  if (sha) body.sha = sha;
-
-  const res = await fetch(apiUrl(), {
-    method: 'PUT',
-    headers: apiHeaders(token),
-    body: JSON.stringify(body)
+/* Запись: одно POST-сообщение, без ключей и авторизации */
+async function saveMenu(items) {
+  const res = await fetch(MENU_STORE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ updatedAt: new Date().toISOString(), items: items })
   });
 
-  if (res.ok) return;
-
-  if (res.status === 401 || res.status === 403) throw authError();
-
-  let reason = 'код ' + res.status;
-  try {
-    const error = await res.json();
-    if (error && error.message) reason = error.message;
-  } catch (e) {
-    // оставляем код статуса
-  }
-  throw new Error('GitHub не сохранил меню: ' + reason);
+  if (!res.ok) throw new Error('Не удалось опубликовать. Проверьте интернет и попробуйте ещё раз.');
 }
 
-/* ---------------------- Форма ---------------------- */
+/* Чтение текущего меню — чтобы поля были заполнены тем, что видят все */
+async function loadMenu() {
+  try {
+    const res = await fetch(MENU_STORE + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+
+    const text = await res.text();
+    if (!text.trim()) return;
+
+    const data = JSON.parse(text);
+    if (data && data.items) fillForm(data.items);
+  } catch (e) {
+    // нет сети — поля останутся пустыми, публиковать это не мешает
+  }
+}
 
 function fillForm(items) {
   KINDS.forEach(function (kind) {
@@ -510,18 +349,6 @@ function readForm() {
   return { items: items, filled: filled };
 }
 
-/* Текущее меню с самого сайта — обычное чтение, без кода доступа */
-async function loadCurrent() {
-  try {
-    const res = await fetch(FILE_PATH + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && data.items) fillForm(data.items);
-  } catch (e) {
-    // нет сети или страница открыта не с сайта — поля просто останутся пустыми
-  }
-}
-
 /* ---------------------- Публикация ---------------------- */
 
 form.addEventListener('submit', async function (e) {
@@ -530,38 +357,18 @@ form.addEventListener('submit', async function (e) {
   const { items, filled } = readForm();
 
   if (!filled) {
-    showStatus(statusBox, 'Впишите хотя бы одно блюдо.', true);
-    return;
-  }
-
-  const token = (tokenInput.value.trim() || savedToken());
-
-  if (!token) {
-    setup.hidden = false;
-    setup.open = true;
-    tokenInput.focus();
-    showStatus(statusBox, 'Один раз вставьте код доступа — потом публикация будет в одно нажатие.', true);
+    showStatus('Впишите хотя бы одно блюдо.', true);
     return;
   }
 
   publishButton.disabled = true;
-  showStatus(statusBox, 'Публикуем…', true);
+  showStatus('Публикуем…', true);
 
   try {
-    await publishRemote(token, items);
-
-    rememberToken(token);
-    toggleSetup();
-    showStatus(statusBox, 'Готово. Меню увидят все — обновится в течение минуты.');
+    await saveMenu(items);
+    showStatus('Готово. Меню увидят все — обновится в течение минуты.');
   } catch (err) {
-    // код не подошёл — просим новый; остальные ошибки просто объясняем
-    if (err.auth) {
-      forgetToken();
-      toggleSetup();
-      setup.open = true;
-      tokenInput.focus();
-    }
-    showStatus(statusBox, err.message, true);
+    showStatus(err.message, true);
   } finally {
     publishButton.disabled = false;
   }
@@ -571,51 +378,22 @@ form.addEventListener('submit', async function (e) {
 document.getElementById('clear').addEventListener('click', async function () {
   if (!confirm('Убрать меню с сайта? Школьники увидят «Меню пока не загружено».')) return;
 
-  const token = (tokenInput.value.trim() || savedToken());
-
-  if (!token) {
-    setup.hidden = false;
-    setup.open = true;
-    tokenInput.focus();
-    showStatus(statusBox, 'Один раз вставьте код доступа — потом публикация будет в одно нажатие.', true);
-    return;
-  }
-
   publishButton.disabled = true;
-  showStatus(statusBox, 'Убираем меню…', true);
+  showStatus('Убираем меню…', true);
 
   try {
-    await publishRemote(token, { 'первое': '', 'второе': '', 'салат': '', 'напиток': '' });
-    rememberToken(token);
-    toggleSetup();
+    await saveMenu({ 'первое': '', 'второе': '', 'салат': '', 'напиток': '' });
     fillForm(null);
-    showStatus(statusBox, 'Меню убрано с сайта.');
+    showStatus('Меню убрано с сайта.');
   } catch (err) {
-    if (err.auth) {
-      forgetToken();
-      toggleSetup();
-      setup.open = true;
-      tokenInput.focus();
-    }
-    showStatus(statusBox, err.message, true);
+    showStatus(err.message, true);
   } finally {
     publishButton.disabled = false;
   }
 });
 
-/* Забыть код на этом устройстве */
-document.getElementById('forget').addEventListener('click', function (e) {
-  e.preventDefault();
-  forgetToken();
-  tokenInput.value = '';
-  toggleSetup();
-  setup.open = true;
-  showStatus(tokenStatus, 'Код доступа удалён с этого устройства.', true);
-});
-
-/* При открытии: код на месте — блок скрыт, поля заполнены текущим меню */
-toggleSetup();
-loadCurrent();
+/* При открытии подставляем текущее меню */
+loadMenu();
 </script>
 </body>
 </html>
