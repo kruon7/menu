@@ -1,4 +1,29 @@
 <!doctype html>
+<!--
+  =====================================================================
+  «Что на обед» — меню столовой колледжа на сегодня
+  Один файл: HTML + CSS + JavaScript. Без фреймворков и библиотек.
+
+  КАК НАСТРОИТЬ МЕНЮ
+  ---------------------------------------------------------------------
+  1. Создай Google-таблицу с колонками «Категория» и «Блюдо».
+  2. Впиши блюда. В колонке «Категория» используй значения:
+     Первое / Второе / Салат / Напиток.
+  3. В Google-таблице: File → Share → Publish to web.
+     Выбери нужный лист, формат CSV и нажми Published.
+  4. Скопируй полученную ссылку и вставь её в константу MENU_CSV_URL
+     в JavaScript ниже (она помечена комментарием
+     «ВСТАВЬ ССЫЛКУ НА CSV СЮДА»).
+  5. Создай репозиторий на GitHub и загрузи в него index.html.
+  6. Открой Settings → Pages → Branch: main → Save.
+  7. Через минуту сайт будет доступен по ссылке
+     https://username.github.io/menu/ (username — твой логин GitHub).
+     Сайт открывается с любого устройства: телефон, планшет, ноутбук.
+
+  Дальше повар просто вписывает блюда в Google-таблицу — сайт
+  обновляется у всех сам, ничего перезагружать не нужно.
+  =====================================================================
+-->
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -10,16 +35,17 @@
 <style>
 /* =====================================================================
    СТИЛИ
-   Плоская тема: только светлый фон, тёмный текст и один акцентный цвет.
+   Плоская тема: светлый фон, тёмный текст, один акцентный цвет.
    Без градиентов, теней, размытий и неоновых оттенков.
    ===================================================================== */
 
 :root {
-  --bg: #f7f7f5;       /* светлый фон страницы */
-  --ink: #1a1a1a;      /* основной тёмный текст */
-  --accent: #2f6f4e;   /* единственный акцент — спокойный зелёный */
-  --line: #e5e5e5;     /* тонкие границы */
-  --card: #ffffff;     /* поверхность карточек */
+  --bg: #f7f7f5;        /* светлый фон страницы */
+  --ink: #1a1a1a;       /* основной тёмный текст */
+  --accent: #2f6f4e;    /* единственный акцент — спокойный зелёный */
+  --line: #e5e5e5;      /* тонкая рамка карточек */
+  --line-hover: #bdbdbd;/* рамка чуть темнеет при наведении */
+  --card: #ffffff;      /* белые карточки */
 }
 
 * { box-sizing: border-box; }
@@ -36,11 +62,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Общая колонка: не шире 720px, по центру экрана */
+/* Колонка контента: не шире 720px, по центру */
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 20px 28px;
+  padding: 48px 20px 28px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -52,16 +78,18 @@ body {
 
 .title {
   margin: 0;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
+/* Вторичный текст — тот же тёмный цвет, приглушённый прозрачностью,
+   чтобы в палитре оставались только три заданных цвета */
 .subtitle {
   margin: 6px 0 0;
   font-size: 16px;
-  opacity: 0.62; /* вторичный текст — тот же цвет, приглушённый прозрачностью */
+  opacity: 0.62;
 }
 
 /* Блок с сегодняшней датой */
@@ -80,13 +108,14 @@ body {
 
 /* ------------------------------ Карточки ----------------------------- */
 
-/* На телефоне — одна колонка, на широком экране — две */
+/* По умолчанию одна колонка — как на телефоне */
 .grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
 }
 
+/* Две колонки — на десктопе и планшете */
 @media (min-width: 640px) {
   .grid { grid-template-columns: 1fr 1fr; }
 }
@@ -95,14 +124,14 @@ body {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 18px 20px;
-  /* Единственная анимация на странице — подсветка рамки при наведении */
+  padding: 18px 20px 20px;
+  /* Единственная анимация на странице: рамка чуть темнеет при наведении */
   transition: border-color 0.18s ease;
 }
 
-.card:hover { border-color: var(--accent); }
+.card:hover { border-color: var(--line-hover); }
 
-/* Подпись категории: первое, второе, салат, напиток */
+/* Подпись категории: Первое / Второе / Салат / Напиток */
 .card-kind {
   display: block;
   margin: 0 0 6px;
@@ -118,6 +147,7 @@ body {
   font-size: 18px;
   font-weight: 600;
   line-height: 1.35;
+  overflow-wrap: anywhere; /* длинные названия не ломают сетку */
 }
 
 /* Заглушка, если меню не загрузилось или таблица пустая */
@@ -134,7 +164,7 @@ body {
 /* ------------------------------ Подвал ------------------------------- */
 
 .footer {
-  margin-top: auto;
+  margin-top: auto; /* подпись всегда прижата к низу страницы */
   padding-top: 28px;
 }
 
@@ -166,10 +196,10 @@ body {
   </header>
 
   <!-- Сюда скрипт складывает карточки блюд -->
-  <section class="grid" id="menu" aria-live="polite"></section>
+  <section class="grid" id="menu"></section>
 
   <!-- Показывается, если таблица пустая или не загрузилась -->
-  <p class="empty" id="empty" hidden>Меню пока не загружено</p>
+  <p class="empty" id="empty" role="status" aria-live="polite" hidden>Меню пока не загружено</p>
 
   <footer class="footer">
     <div class="footer-inner">Столовая колледжа</div>
@@ -181,36 +211,34 @@ body {
 'use strict';
 
 /* =====================================================================
-   НАСТРОЙКА: ссылка на меню
+   НАСТРОЙКА: ссылка на меню из Google Sheets
    ---------------------------------------------------------------------
    Меню берётся из Google Sheets, опубликованного как CSV.
    Как получить ссылку:
-     1. Откройте таблицу в Google Sheets.
-     2. Файл → Поделиться → Опубликовать в интернете.
-     3. Выберите лист, формат «CSV» и нажмите «Опубликовать».
-     4. Скопируйте полученную ссылку и вставьте её в MENU_CSV_URL ниже.
+     1. Открой таблицу в Google Sheets.
+     2. File → Share → Publish to web.
+     3. Выбери лист, формат «CSV» и нажми «Published».
+     4. Скопируй ссылку и вставь её в MENU_CSV_URL ниже.
 
-   Ожидаемые колонки в таблице (первая строка — заголовки, необязательно):
-     A — категория: первое | второе | салат | напиток
+   Ожидаемые колонки (первая строка — заголовки, необязательно):
+     A — категория: Первое | Второе | Салат | Напиток
      B — название блюда
 
    Пример:
-     категория | блюдо
-     первое    | Борщ со сметаной
-     второе    | Куриная котлета с гречкой
-     салат     | Салат из свежих овощей
-     напиток   | Компот из сухофруктов
+     Категория | Блюдо
+     Первое    | Борщ со сметаной
+     Второе    | Куриная котлета с гречкой
+     Салат     | Салат из свежих овощей
+     Напиток   | Компот из сухофруктов
    ===================================================================== */
 
-/* Пока столовая не дала ссылку на свою таблицу, меню берётся из файла
-   menu.csv в этом же репозитории. Чтобы перейти на Google Sheets,
-   замените эту строку на ссылку вида:
-   'https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv' */
-const MENU_CSV_URL = 'https://raw.githubusercontent.com/kruon7/menu/main/menu.csv';
+/* ВСТАВЬ ССЫЛКУ НА CSV СЮДА */
+const MENU_CSV_URL = '';
 
-/* Порядок категорий на странице и их подписи */
+/* Порядок категорий на странице */
 const CATEGORY_ORDER = ['первое', 'второе', 'салат', 'напиток'];
 
+/* Подписи категорий на карточках */
 const CATEGORY_TITLES = {
   'первое': 'Первое',
   'второе': 'Второе',
@@ -218,71 +246,75 @@ const CATEGORY_TITLES = {
   'напиток': 'Напиток',
 };
 
-/* Синонимы, которые тоже считаем категорией (на случай, если столовая
-   напишет в таблице «суп» или «горячее») */
+/* Синонимы категорий — если в таблице напишут иначе */
 const CATEGORY_ALIASES = {
   'первое': 'первое', 'первое блюдо': 'первое', 'суп': 'первое', 'супы': 'первое',
   'второе': 'второе', 'второе блюдо': 'второе', 'горячее': 'второе',
   'гарнир': 'второе', 'основное': 'второе',
   'салат': 'салат', 'салаты': 'салат', 'закуска': 'салат',
-  'напиток': 'напиток', 'напитки': 'напиток', 'питьё': 'напиток',
+  'напиток': 'напиток', 'напитки': 'напиток', 'питьё': 'напиток', 'питье': 'напиток',
   'компот': 'напиток', 'чай': 'напиток', 'сок': 'напиток', 'морс': 'напиток',
 };
 
-/* ------------------------- Блок с сегодняшней датой ------------------- */
+/* ------------------------- Сегодняшняя дата -------------------------- */
 
 function renderDate() {
-  const now = new Date();
   const box = document.getElementById('date');
   if (!box) return;
 
+  const now = new Date();
   let text;
+
   try {
     text = new Intl.DateTimeFormat('ru-RU', {
-      weekday: 'long', day: 'numeric', month: 'long',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
     }).format(now);
   } catch (e) {
-    // Старые браузеры без Intl: простая подстановка
+    // Очень старые браузеры без Intl — простая подстановка
     text = now.toLocaleDateString();
   }
 
-  // Первую букву делаем заглавной: «Понедельник, 16 декабря»
-  const text2 = text.charAt(0).toUpperCase() + text.slice(1);
+  // «среда, 16 декабря» → «Среда, 16 декабря»
+  const formatted = text.charAt(0).toUpperCase() + text.slice(1);
 
   // День месяца выделяем акцентным цветом
-  const m = text2.match(/^(.*?)(\d{1,2})(.*)$/);
-  if (m) {
-    box.innerHTML = '';
-    box.append(m[1]);
-    const day = document.createElement('span');
-    day.className = 'date-day';
-    day.textContent = m[2];
-    box.append(day, m[3]);
-  } else {
-    box.textContent = text2;
+  const match = formatted.match(/^(.*?)(\d{1,2})(.*)$/);
+  if (!match) {
+    box.textContent = formatted;
+    return;
   }
+
+  box.textContent = '';
+  box.append(match[1]);
+
+  const day = document.createElement('span');
+  day.className = 'date-day';
+  day.textContent = match[2];
+
+  box.append(day, match[3]);
 }
 
 /* ------------------------- Разбор CSV -------------------------------- */
 
-/* Небольшой разбор CSV по правилам RFC 4180:
-   поддерживает кавычки, запятые и переводы строк внутри кавычек,
-   а также переводы строк \r\n и \n. */
+/* Разбор CSV по правилам RFC 4180: кавычки, запятые и переводы строк
+   внутри кавычек, окончания строк \n и \r\n. */
 function parseCSV(text) {
   const rows = [];
   let row = [];
   let cell = '';
   let inQuotes = false;
 
-  // Убираем BOM, который иногда добавляет Google
-  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  // Google иногда добавляет BOM в начало файла
+  if (text && text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
 
     if (inQuotes) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++; }  // экранированная кавычка
+        if (text[i + 1] === '"') { cell += '"'; i++; } // экранированная кавычка
         else inQuotes = false;
       } else {
         cell += ch;
@@ -298,28 +330,31 @@ function parseCSV(text) {
     cell += ch;
   }
 
-  // Последняя ячейка и строка
+  // Последняя ячейка и последняя строка
   row.push(cell);
   rows.push(row);
 
   return rows;
 }
 
-/* Превращает CSV-текст в массив блюд: [{ kind, title }] */
+/* CSV-текст → массив блюд: [{ kind, title }] */
 function parseMenu(csvText) {
   const rows = parseCSV(csvText || '')
-    .map(r => r.map(c => (c || '').trim()))
-    .filter(r => r.some(c => c !== ''));
+    .map(function (r) {
+      return r.map(function (c) { return (c || '').trim(); });
+    })
+    .filter(function (r) {
+      return r.some(function (c) { return c !== ''; });
+    });
 
   if (!rows.length) return [];
 
-  const header = rows[0].map(c => c.toLowerCase());
-
   // Ищем колонки по заголовкам, если они есть
+  const header = rows[0].map(function (c) { return c.toLowerCase(); });
   let kindCol = -1;
   let nameCol = -1;
 
-  header.forEach((c, i) => {
+  header.forEach(function (c, i) {
     if (kindCol < 0 && /^(категор|тип|раздел)/.test(c)) kindCol = i;
     if (nameCol < 0 && /^(блюдо|название|наименован)/.test(c)) nameCol = i;
   });
@@ -332,17 +367,17 @@ function parseMenu(csvText) {
   if (nameCol < 0) nameCol = 1;
 
   const dishes = [];
-  const seen = new Set();
+  const seen = {}; // для удаления полных дублей
 
-  body.forEach(r => {
+  body.forEach(function (r) {
     let kind = (r[kindCol] || '').toLowerCase();
     let title = r[nameCol] || '';
 
-    // Если во второй колонки пусто, а в строке только одно значение —
-    // считаем его названием блюда без категории
+    // Если вторая колонка пуста, а значение одно — считаем его
+    // названием блюда без категории
     if (!title) {
-      const only = r.filter(c => c !== '');
-      if (only.length === 1) { title = only[0]; kind = ''; }
+      const filled = r.filter(function (c) { return c !== ''; });
+      if (filled.length === 1) { title = filled[0]; kind = ''; }
       else return;
     }
 
@@ -351,21 +386,20 @@ function parseMenu(csvText) {
     kind = CATEGORY_ALIASES[kind] || '';
 
     const key = (kind + '|' + title).toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
+    if (seen[key]) return;
+    seen[key] = true;
 
-    dishes.push({ kind, title });
+    dishes.push({ kind: kind, title: title, order: dishes.length });
   });
 
-  // Сортировка: сначала первое, потом второе, салат, напиток,
-  // внутри категории — как в таблице
-  dishes.forEach((d, i) => { d.index = i; });
-  dishes.sort((a, b) => {
+  // Сортировка: первое → второе → салат → напиток,
+  // внутри категории — в порядке таблицы
+  dishes.sort(function (a, b) {
     const ai = CATEGORY_ORDER.indexOf(a.kind);
     const bi = CATEGORY_ORDER.indexOf(b.kind);
     const av = ai < 0 ? CATEGORY_ORDER.length : ai;
     const bv = bi < 0 ? CATEGORY_ORDER.length : bi;
-    return av === bv ? a.index - b.index : av - bv;
+    return av === bv ? a.order - b.order : av - bv;
   });
 
   return dishes;
@@ -378,8 +412,9 @@ function renderMenu(dishes) {
   const empty = document.getElementById('empty');
   if (!menu || !empty) return;
 
-  menu.innerHTML = '';
+  menu.textContent = '';
 
+  // Пустой массив (или ошибка загрузки) — показываем заглушку
   if (!dishes || !dishes.length) {
     empty.hidden = false;
     return;
@@ -387,28 +422,28 @@ function renderMenu(dishes) {
 
   empty.hidden = true;
 
-  const frag = document.createDocumentFragment();
+  const fragment = document.createDocumentFragment();
 
-  dishes.forEach(d => {
+  dishes.forEach(function (dish) {
     const card = document.createElement('article');
     card.className = 'card';
 
-    const title = document.createElement('h2');
-    title.className = 'card-name';
-    title.textContent = d.title;
-
-    if (d.kind && CATEGORY_TITLES[d.kind]) {
+    if (dish.kind && CATEGORY_TITLES[dish.kind]) {
       const kind = document.createElement('span');
       kind.className = 'card-kind';
-      kind.textContent = CATEGORY_TITLES[d.kind];
+      kind.textContent = CATEGORY_TITLES[dish.kind];
       card.append(kind);
     }
 
-    card.append(title);
-    frag.append(card);
+    const name = document.createElement('h2');
+    name.className = 'card-name';
+    name.textContent = dish.title; // textContent — безопасно для любых названий
+    card.append(name);
+
+    fragment.append(card);
   });
 
-  menu.append(frag);
+  menu.append(fragment);
 }
 
 /* ----------------------------- Загрузка ------------------------------ */
@@ -420,20 +455,31 @@ async function loadMenu() {
     return;
   }
 
-  try {
-    const url = MENU_CSV_URL + (MENU_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
-    const res = await fetch(url, { cache: 'no-store' });
+  // Ограничиваем ожидание, чтобы страница не «висела» при плохой сети
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
 
-    if (!res.ok) {
+  try {
+    // t=… обходит кэш браузера: правки в таблице видны сразу
+    const url = MENU_CSV_URL + (MENU_CSV_URL.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
+    });
+
+    if (!response.ok) {
       renderMenu([]);
       return;
     }
 
-    const text = await res.text();
-    renderMenu(parseMenu(text));
+    const csv = await response.text();
+    renderMenu(parseMenu(csv));
   } catch (e) {
-    // Сеть недоступна или таблица закрыта — показываем заглушку
+    // Сеть недоступна, таблица закрыта или запрос отменён — заглушка
     renderMenu([]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
