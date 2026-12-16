@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Что на обед — меню столовой на сегодня</title>
+<meta name="description" content="Меню столовой колледжа на сегодня: первое, второе, салат и напиток.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6f4e'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='16' font-weight='600' fill='%23ffffff' text-anchor='middle'%3E%D0%9E%3C/text%3E%3C/svg%3E">
+
+<style>
+/* =====================================================================
+   СТИЛИ
+   Плоская тема: только светлый фон, тёмный текст и один акцентный цвет.
+   Без градиентов, теней, размытий и неоновых оттенков.
+   ===================================================================== */
+
+:root {
+  --bg: #f7f7f5;       /* светлый фон страницы */
+  --ink: #1a1a1a;      /* основной тёмный текст */
+  --accent: #2f6f4e;   /* единственный акцент — спокойный зелёный */
+  --line: #e5e5e5;     /* тонкие границы */
+  --card: #ffffff;     /* поверхность карточек */
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Общая колонка: не шире 720px, по центру экрана */
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px 28px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ------------------------------- Шапка ------------------------------- */
+
+.head { margin-bottom: 28px; }
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  font-size: 16px;
+  opacity: 0.62; /* вторичный текст — тот же цвет, приглушённый прозрачностью */
+}
+
+/* Блок с сегодняшней датой */
+.date {
+  display: inline-block;
+  margin: 18px 0 0;
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-day { color: var(--accent); font-weight: 600; }
+
+/* ------------------------------ Карточки ----------------------------- */
+
+/* На телефоне — одна колонка, на широком экране — две */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  /* Единственная анимация на странице — подсветка рамки при наведении */
+  transition: border-color 0.18s ease;
+}
+
+.card:hover { border-color: var(--accent); }
+
+/* Подпись категории: первое, второе, салат, напиток */
+.card-kind {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.card-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Заглушка, если меню не загрузилось или таблица пустая */
+.empty {
+  margin: 0;
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  opacity: 0.62;
+}
+
+/* ------------------------------ Подвал ------------------------------- */
+
+.footer {
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.footer-inner {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 14px;
+  opacity: 0.62;
+}
+
+[hidden] { display: none !important; }
+
+/* Уважаем системную настройку «меньше движения» */
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<main class="page">
+
+  <!-- Шапка страницы -->
+  <header class="head">
+    <h1 class="title">Что на обед</h1>
+    <p class="subtitle">Меню столовой на сегодня</p>
+    <!-- Дата подставляется скриптом ниже -->
+    <p class="date" id="date">—</p>
+  </header>
+
+  <!-- Сюда скрипт складывает карточки блюд -->
+  <section class="grid" id="menu" aria-live="polite"></section>
+
+  <!-- Показывается, если таблица пустая или не загрузилась -->
+  <p class="empty" id="empty" hidden>Меню пока не загружено</p>
+
+  <footer class="footer">
+    <div class="footer-inner">Столовая колледжа</div>
+  </footer>
+
+</main>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   НАСТРОЙКА: ссылка на меню
+   ---------------------------------------------------------------------
+   Меню берётся из Google Sheets, опубликованного как CSV.
+   Как получить ссылку:
+     1. Откройте таблицу в Google Sheets.
+     2. Файл → Поделиться → Опубликовать в интернете.
+     3. Выберите лист, формат «CSV» и нажмите «Опубликовать».
+     4. Скопируйте полученную ссылку и вставьте её в MENU_CSV_URL ниже.
+
+   Ожидаемые колонки в таблице (первая строка — заголовки, необязательно):
+     A — категория: первое | второе | салат | напиток
+     B — название блюда
+
+   Пример:
+     категория | блюдо
+     первое    | Борщ со сметаной
+     второе    | Куриная котлета с гречкой
+     салат     | Салат из свежих овощей
+     напиток   | Компот из сухофруктов
+   ===================================================================== */
+
+const MENU_CSV_URL = '';
+
+/* Порядок категорий на странице и их подписи */
+const CATEGORY_ORDER = ['первое', 'второе', 'салат', 'напиток'];
+
+const CATEGORY_TITLES = {
+  'первое': 'Первое',
+  'второе': 'Второе',
+  'салат': 'Салат',
+  'напиток': 'Напиток',
+};
+
+/* Синонимы, которые тоже считаем категорией (на случай, если столовая
+   напишет в таблице «суп» или «горячее») */
+const CATEGORY_ALIASES = {
+  'первое': 'первое', 'первое блюдо': 'первое', 'суп': 'первое', 'супы': 'первое',
+  'второе': 'второе', 'второе блюдо': 'второе', 'горячее': 'второе',
+  'гарнир': 'второе', 'основное': 'второе',
+  'салат': 'салат', 'салаты': 'салат', 'закуска': 'салат',
+  'напиток': 'напиток', 'напитки': 'напиток', 'питьё': 'напиток',
+  'компот': 'напиток', 'чай': 'напиток', 'сок': 'напиток', 'морс': 'напиток',
+};
+
+/* ------------------------- Блок с сегодняшней датой ------------------- */
+
+function renderDate() {
+  const now = new Date();
+  const box = document.getElementById('date');
+  if (!box) return;
+
+  let text;
+  try {
+    text = new Intl.DateTimeFormat('ru-RU', {
+      weekday: 'long', day: 'numeric', month: 'long',
+    }).format(now);
+  } catch (e) {
+    // Старые браузеры без Intl: простая подстановка
+    text = now.toLocaleDateString();
+  }
+
+  // Первую букву делаем заглавной: «Понедельник, 16 декабря»
+  const text2 = text.charAt(0).toUpperCase() + text.slice(1);
+
+  // День месяца выделяем акцентным цветом
+  const m = text2.match(/^(.*?)(\d{1,2})(.*)$/);
+  if (m) {
+    box.innerHTML = '';
+    box.append(m[1]);
+    const day = document.createElement('span');
+    day.className = 'date-day';
+    day.textContent = m[2];
+    box.append(day, m[3]);
+  } else {
+    box.textContent = text2;
+  }
+}
+
+/* ------------------------- Разбор CSV -------------------------------- */
+
+/* Небольшой разбор CSV по правилам RFC 4180:
+   поддерживает кавычки, запятые и переводы строк внутри кавычек,
+   а также переводы строк \r\n и \n. */
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  // Убираем BOM, который иногда добавляет Google
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; }  // экранированная кавычка
+        else inQuotes = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') { inQuotes = true; continue; }
+    if (ch === ',') { row.push(cell); cell = ''; continue; }
+    if (ch === '\r') { continue; }
+    if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; continue; }
+
+    cell += ch;
+  }
+
+  // Последняя ячейка и строка
+  row.push(cell);
+  rows.push(row);
+
+  return rows;
+}
+
+/* Превращает CSV-текст в массив блюд: [{ kind, title }] */
+function parseMenu(csvText) {
+  const rows = parseCSV(csvText || '')
+    .map(r => r.map(c => (c || '').trim()))
+    .filter(r => r.some(c => c !== ''));
+
+  if (!rows.length) return [];
+
+  const header = rows[0].map(c => c.toLowerCase());
+
+  // Ищем колонки по заголовкам, если они есть
+  let kindCol = -1;
+  let nameCol = -1;
+
+  header.forEach((c, i) => {
+    if (kindCol < 0 && /^(категор|тип|раздел)/.test(c)) kindCol = i;
+    if (nameCol < 0 && /^(блюдо|название|наименован)/.test(c)) nameCol = i;
+  });
+
+  const hasHeader = kindCol >= 0 || nameCol >= 0;
+  const body = hasHeader ? rows.slice(1) : rows;
+
+  // Колонки по умолчанию: A — категория, B — название
+  if (kindCol < 0) kindCol = 0;
+  if (nameCol < 0) nameCol = 1;
+
+  const dishes = [];
+  const seen = new Set();
+
+  body.forEach(r => {
+    let kind = (r[kindCol] || '').toLowerCase();
+    let title = r[nameCol] || '';
+
+    // Если во второй колонки пусто, а в строке только одно значение —
+    // считаем его названием блюда без категории
+    if (!title) {
+      const only = r.filter(c => c !== '');
+      if (only.length === 1) { title = only[0]; kind = ''; }
+      else return;
+    }
+
+    if (!title) return;
+
+    kind = CATEGORY_ALIASES[kind] || '';
+
+    const key = (kind + '|' + title).toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    dishes.push({ kind, title });
+  });
+
+  // Сортировка: сначала первое, потом второе, салат, напиток,
+  // внутри категории — как в таблице
+  dishes.forEach((d, i) => { d.index = i; });
+  dishes.sort((a, b) => {
+    const ai = CATEGORY_ORDER.indexOf(a.kind);
+    const bi = CATEGORY_ORDER.indexOf(b.kind);
+    const av = ai < 0 ? CATEGORY_ORDER.length : ai;
+    const bv = bi < 0 ? CATEGORY_ORDER.length : bi;
+    return av === bv ? a.index - b.index : av - bv;
+  });
+
+  return dishes;
+}
+
+/* --------------------------- Отрисовка ------------------------------- */
+
+function renderMenu(dishes) {
+  const menu = document.getElementById('menu');
+  const empty = document.getElementById('empty');
+  if (!menu || !empty) return;
+
+  menu.innerHTML = '';
+
+  if (!dishes || !dishes.length) {
+    empty.hidden = false;
+    return;
+  }
+
+  empty.hidden = true;
+
+  const frag = document.createDocumentFragment();
+
+  dishes.forEach(d => {
+    const card = document.createElement('article');
+    card.className = 'card';
+
+    const title = document.createElement('h2');
+    title.className = 'card-name';
+    title.textContent = d.title;
+
+    if (d.kind && CATEGORY_TITLES[d.kind]) {
+      const kind = document.createElement('span');
+      kind.className = 'card-kind';
+      kind.textContent = CATEGORY_TITLES[d.kind];
+      card.append(kind);
+    }
+
+    card.append(title);
+    frag.append(card);
+  });
+
+  menu.append(frag);
+}
+
+/* ----------------------------- Загрузка ------------------------------ */
+
+async function loadMenu() {
+  // Ссылка не заполнена — сразу показываем заглушку
+  if (!MENU_CSV_URL) {
+    renderMenu([]);
+    return;
+  }
+
+  try {
+    const url = MENU_CSV_URL + (MENU_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+    const res = await fetch(url, { cache: 'no-store' });
+
+    if (!res.ok) {
+      renderMenu([]);
+      return;
+    }
+
+    const text = await res.text();
+    renderMenu(parseMenu(text));
+  } catch (e) {
+    // Сеть недоступна или таблица закрыта — показываем заглушку
+    renderMenu([]);
+  }
+}
+
+/* ------------------------------ Старт -------------------------------- */
+
+renderDate();
+loadMenu();
+</script>
+</body>
+</html>
