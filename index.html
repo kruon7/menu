@@ -367,10 +367,16 @@ function render(dishes) {
 /* Превращает { первое: '…', … } в список блюд для отрисовки */
 function itemsToDishes(items) {
   const order = Object.keys(KINDS);
+  const dishes = [];
 
-  return order
-    .filter(function (kind) { return ((items && items[kind]) || '').trim(); })
-    .map(function (kind) { return { kind: kind, name: items[kind].trim() }; });
+  order.forEach(function (kind) {
+    const value = items && items[kind];
+    if (typeof value === 'string' && value.trim()) {
+      dishes.push({ kind: kind, name: value.trim() });
+    }
+  });
+
+  return dishes;
 }
 
 /* Меню из онлайн-хранилища — единственный источник.
