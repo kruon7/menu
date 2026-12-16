@@ -152,6 +152,7 @@ input:focus {
   border-top: 1px solid #e5e5e5;
 }
 
+/* Общий вид кнопок: контурная — по умолчанию, акцентная — для публикации */
 button,
 .link-button {
   display: inline-flex;
@@ -160,32 +161,36 @@ button,
   padding: 11px 18px;
   font: inherit;
   font-weight: 600;
+  color: #1a1a1a;
+  background: #fff;
   text-decoration: none;
+  border: 1px solid #e5e5e5;
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.18s, background-color 0.18s;
 }
 
-button[type="submit"] {
+button:hover,
+.link-button:hover { border-color: #c9c9c9; }
+
+#publish {
   color: #fff;
   background: #2f6f4e;
-  border: 1px solid #2f6f4e;
+  border-color: #2f6f4e;
 }
 
-button[type="submit"]:hover { background: #27603f; }
+#publish:hover { background: #27603f; border-color: #27603f; }
 
-button[type="submit"]:disabled {
+#publish:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.link-button {
-  color: #1a1a1a;
-  background: #fff;
-  border: 1px solid #e5e5e5;
+/* На телефоне кнопки — в один столбец одинаковой ширины */
+@media (max-width: 480px) {
+  .actions button,
+  .actions .link-button { flex: 1 1 100%; }
 }
-
-.link-button:hover { border-color: #c9c9c9; }
 
 /* --------------------------- Сообщение ----------------------------- */
 
